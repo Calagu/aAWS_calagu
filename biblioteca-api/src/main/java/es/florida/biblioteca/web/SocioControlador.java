@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +21,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import es.florida.biblioteca.modelo.Prestamo;
 import es.florida.biblioteca.modelo.Socio;
 import es.florida.biblioteca.modelo.SocioPeticion;
+import es.florida.biblioteca.seguridad.UsuarioActual;
 import es.florida.biblioteca.servicio.SocioServicio;
 import jakarta.validation.Valid;
 
@@ -38,13 +41,13 @@ public class SocioControlador {
     }
 
     @GetMapping("/{id}")
-    public Socio obtener(@PathVariable("id") int id) {
-        return servicio.obtener(id);
+    public Socio obtener(@PathVariable("id") int id, @AuthenticationPrincipal Jwt jwt) {
+        return servicio.obtener(id, UsuarioActual.desde(jwt));
     }
 
     @GetMapping("/{id}/prestamos")
-    public List<Prestamo> historial(@PathVariable("id") int id) {
-        return servicio.historial(id);
+    public List<Prestamo> historial(@PathVariable("id") int id, @AuthenticationPrincipal Jwt jwt) {
+        return servicio.historial(id, UsuarioActual.desde(jwt));
     }
 
     @PostMapping

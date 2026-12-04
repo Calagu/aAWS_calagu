@@ -18,6 +18,7 @@ import es.florida.biblioteca.excepcion.DatosInvalidosException;
 import es.florida.biblioteca.excepcion.RecursoNoEncontradoException;
 import es.florida.biblioteca.modelo.Prestamo;
 import es.florida.biblioteca.modelo.PrestamoPeticion;
+import es.florida.biblioteca.seguridad.UsuarioActual;
 
 @Service
 public class PrestamoServicio {
@@ -54,6 +55,23 @@ public class PrestamoServicio {
     public Prestamo obtener(int id) {
         return prestamoDao.buscarPorId(id, LocalDate.now(reloj))
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el préstamo " + id));
+    }
+
+    /** Un prestamo concreto: lo ve el bibliotecario o el socio al que pertenece (403 si es de otro). */
+    public Prestamo obtener(int id, UsuarioActual quien) {
+        Prestamo prestamo = obtener(id);
+        quien.comprobarAccesoASocio(prestamo.socioId());
+        return prestamo;
+    }
+
+    /**
+     * Alta de un prestamo en nombre de quien llama: el bibliotecario puede hacerlo para cualquier socio;
+     * un socio solo para si mismo (su socioId se lee del TOKEN, no de la peticion). Si no, 403.
+     */
+    @Transactional   // la transaccion debe abrirse aqui: una llamada interna a crear(datos) no pasa por el proxy
+    public Prestamo crear(PrestamoPeticion datos, UsuarioActual quien) {
+        quien.comprobarAccesoASocio(datos.socioId());
+        return crear(datos);
     }
 
     /**

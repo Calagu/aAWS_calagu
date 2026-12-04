@@ -14,6 +14,7 @@ import es.florida.biblioteca.excepcion.RecursoNoEncontradoException;
 import es.florida.biblioteca.modelo.Prestamo;
 import es.florida.biblioteca.modelo.Socio;
 import es.florida.biblioteca.modelo.SocioPeticion;
+import es.florida.biblioteca.seguridad.UsuarioActual;
 
 @Service
 public class SocioServicio {
@@ -35,6 +36,18 @@ public class SocioServicio {
     public Socio obtener(int id) {
         return socioDao.buscarPorId(id)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el socio " + id));
+    }
+
+    /** Ficha de un socio: el bibliotecario ve cualquiera; un socio, solo la suya (403 si es de otro). */
+    public Socio obtener(int id, UsuarioActual quien) {
+        quien.comprobarAccesoASocio(id);   // primero el permiso, despues la existencia: un socio no averigua que ids existen
+        return obtener(id);
+    }
+
+    /** Prestamos de un socio, con la misma regla de propiedad. */
+    public List<Prestamo> historial(int id, UsuarioActual quien) {
+        quien.comprobarAccesoASocio(id);
+        return historial(id);
     }
 
     public List<Prestamo> historial(int id) {

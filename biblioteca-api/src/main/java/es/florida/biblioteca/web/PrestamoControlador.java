@@ -4,6 +4,8 @@ import java.net.URI;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import es.florida.biblioteca.modelo.Prestamo;
 import es.florida.biblioteca.modelo.PrestamoPeticion;
+import es.florida.biblioteca.seguridad.UsuarioActual;
 import es.florida.biblioteca.servicio.PrestamoServicio;
 import jakarta.validation.Valid;
 
@@ -35,13 +38,14 @@ public class PrestamoControlador {
     }
 
     @GetMapping("/{id}")
-    public Prestamo obtener(@PathVariable("id") int id) {
-        return servicio.obtener(id);
+    public Prestamo obtener(@PathVariable("id") int id, @AuthenticationPrincipal Jwt jwt) {
+        return servicio.obtener(id, UsuarioActual.desde(jwt));
     }
 
     @PostMapping
-    public ResponseEntity<Prestamo> crear(@Valid @RequestBody PrestamoPeticion datos) {
-        Prestamo creado = servicio.crear(datos);
+    public ResponseEntity<Prestamo> crear(@Valid @RequestBody PrestamoPeticion datos,
+            @AuthenticationPrincipal Jwt jwt) {
+        Prestamo creado = servicio.crear(datos, UsuarioActual.desde(jwt));
         URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(creado.id()).toUri();
         return ResponseEntity.created(ubicacion).body(creado);
