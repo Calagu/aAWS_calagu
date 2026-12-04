@@ -25,18 +25,13 @@ public class JdbcUsuarioDao implements UsuarioDao {
             rs.getString("email"),
             rs.getString("password_hash"),
             Rol.valueOf(rs.getString("rol")),
-            rs.getObject("socio_id", Integer.class),          // NULL para el bibliotecario
+            rs.getObject("socio_id", Integer.class),          // admite NULL (bibliotecario)
             rs.getObject("fecha_alta", LocalDateTime.class));
 
     private final JdbcClient jdbc;
 
-    public JdbcUsuarioDao(JdbcClient jdbc) {
+    public JdbcUsuarioDao(JdbcClient jdbc) {   // inyeccion por constructor
         this.jdbc = jdbc;
-    }
-
-    /** Un unico sitio donde se normaliza el email: sin espacios y en minusculas. */
-    static String normalizar(String email) {
-        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override
@@ -48,15 +43,7 @@ public class JdbcUsuarioDao implements UsuarioDao {
     }
 
     @Override
-    public Optional<Usuario> buscarPorId(int id) {
-        return jdbc.sql(SELECT_BASE + " WHERE id = :id")
-                .param("id", id)
-                .query(MAPEADOR)
-                .optional();
-    }
-
-    @Override
-    public boolean existeParaSocio(int socioId) {
+    public boolean existePorSocio(int socioId) {
         Integer total = jdbc.sql("SELECT COUNT(*) FROM usuario WHERE socio_id = :socioId")
                 .param("socioId", socioId)
                 .query(Integer.class)
@@ -69,11 +56,15 @@ public class JdbcUsuarioDao implements UsuarioDao {
         KeyHolder clave = new GeneratedKeyHolder();
         jdbc.sql("INSERT INTO usuario (email, password_hash, rol, socio_id) "
                 + "VALUES (:email, :hash, :rol, :socioId)")
-                .param("email", normalizar(email))
+                .param("email", normalizar(email))       // siempre en minusculas
                 .param("hash", passwordHash)
                 .param("rol", rol.name())
                 .param("socioId", socioId)
-                .update(clave, "id");
+                .update(clave, "id");   // indicar la columna: necesario en PostgreSQL
         return clave.getKey().intValue();
+    }
+
+    private static String normalizar(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }

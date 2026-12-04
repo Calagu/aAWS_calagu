@@ -13,6 +13,9 @@ public interface SocioDao {
 
     Optional<Socio> buscarPorId(int id);
 
+    /** Busca un socio por email (sin distinguir mayusculas). */
+    Optional<Socio> buscarPorEmail(String email);
+
     /** SELECT ... FOR UPDATE: bloquea la fila del socio. Devuelve false si no existe. */
     boolean bloquearPorId(int id);
 

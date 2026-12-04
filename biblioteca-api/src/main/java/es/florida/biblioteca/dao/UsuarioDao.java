@@ -7,13 +7,11 @@ import es.florida.biblioteca.modelo.Usuario;
 
 public interface UsuarioDao {
 
-    /** Busca por email sin distinguir mayusculas (el email se guarda en minusculas). */
+    /** Busca por email (se compara en minusculas). */
     Optional<Usuario> buscarPorEmail(String email);
 
-    Optional<Usuario> buscarPorId(int id);
+    boolean existePorSocio(int socioId);
 
-    boolean existeParaSocio(int socioId);
-
-    /** Inserta y devuelve el id generado. El email se guarda en minusculas. */
+    /** Inserta y devuelve el id generado. El hash ya viene calculado (BCrypt). */
     int insertar(String email, String passwordHash, Rol rol, Integer socioId);
 }

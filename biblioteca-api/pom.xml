@@ -35,7 +35,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-        <!-- aJWT: seguridad (filtros, BCrypt) y servidor de recursos OAuth2 (JWT) -->
+        <!-- aJWT: Spring Security (BCrypt, cadena de filtros) y resource server (valida JWT) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>

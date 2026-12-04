@@ -54,6 +54,14 @@ public class JdbcSocioDao implements SocioDao {
     }
 
     @Override
+    public Optional<Socio> buscarPorEmail(String email) {
+        return jdbc.sql(SELECT_BASE + " WHERE LOWER(s.email) = LOWER(:email)")
+                .param("email", email)
+                .query(MAPEADOR)
+                .optional();
+    }
+
+    @Override
     public boolean bloquearPorId(int id) {
         return jdbc.sql("SELECT id FROM socio WHERE id = :id FOR UPDATE")
                 .param("id", id)
