@@ -17,6 +17,8 @@ import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -29,7 +31,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import es.florida.biblioteca.excepcion.AccesoDenegadoException;
 import es.florida.biblioteca.excepcion.ConflictoException;
+import es.florida.biblioteca.excepcion.CredencialesInvalidasException;
 import es.florida.biblioteca.excepcion.DatosInvalidosException;
 import es.florida.biblioteca.excepcion.RecursoNoEncontradoException;
 import es.florida.biblioteca.modelo.ErrorRespuesta;
@@ -67,6 +71,35 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DatosInvalidosException.class)
     public ResponseEntity<ErrorRespuesta> datosInvalidos(DatosInvalidosException ex, HttpServletRequest peticion) {
         return construir(HttpStatus.BAD_REQUEST, ex.getMessage(), peticion.getRequestURI(), List.of());
+    }
+
+    // ---------- Seguridad (aJWT): 401 y 403 con el formato comun ----------
+
+    /**
+     * 401: falta el token, es invalido/caducado o el login fallo. Lleva WWW-Authenticate: Bearer.
+     * El mensaje es generico: no revela si fallo la firma, la caducidad o si el email existe.
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErrorRespuesta> noAutenticado(AuthenticationException ex, HttpServletRequest peticion) {
+        String mensaje = (ex instanceof CredencialesInvalidasException)
+                ? ex.getMessage()
+                : "Se requiere un token válido en la cabecera Authorization: Bearer <token>";
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
+                .body(cuerpo(HttpStatus.UNAUTHORIZED, mensaje, peticion.getRequestURI(), List.of()));
+    }
+
+    /** 403 por funcion (rol insuficiente): lo lanza Spring Security desde la cadena de filtros. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorRespuesta> sinPermiso(AccessDeniedException ex, HttpServletRequest peticion) {
+        return construir(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta operación",
+                peticion.getRequestURI(), List.of());
+    }
+
+    /** 403 por objeto: un socio intenta acceder a datos de otro socio (lo lanzan los servicios). */
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<ErrorRespuesta> accesoDenegado(AccesoDenegadoException ex, HttpServletRequest peticion) {
+        return construir(HttpStatus.FORBIDDEN, ex.getMessage(), peticion.getRequestURI(), List.of());
     }
 
     // ---------- Base de datos ----------
