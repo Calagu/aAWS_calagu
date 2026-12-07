@@ -1,2 +1,4 @@
-URL del repositorio Git privado: https://github.com/Calagu/aAWS_calagu
+URL del repositorio Git: https://github.com/Calagu/aAWS_calagu
+Rama de esta entrega: ajwt  (no se ha fusionado con main)
+Repositorio publico por indicacion del profesor, para poder comprobarlo.
 Acceso concedido al profesor: Gines-Lopez-Arribas (invitado como colaborador)
